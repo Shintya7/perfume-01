@@ -31,9 +31,19 @@ def main() -> None:
     text = RECIPE
     assert 1 <= len(text) <= 280, f"recipe length {len(text)} out of gate range"
     out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
-    os.makedirs(out_dir, exist_ok=True)
-    with open(os.path.join(out_dir, "entry.txt"), "w", encoding="utf-8", newline="") as f:
+    try:
+        os.makedirs(out_dir, exist_ok=True)
+    except OSError:
+        # Local run without a writable /output: fall back to ./out.
+        out_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "out")
+        os.makedirs(out_dir, exist_ok=True)
+    path = os.path.join(out_dir, "entry.txt")
+    with open(path, "w", encoding="utf-8", newline="") as f:
         f.write(text)
+    # Guard against a partial write: the gate reads exactly this file.
+    with open(path, encoding="utf-8", newline="") as f:
+        assert f.read() == text, "entry.txt does not match the recipe"
+    print(f"wrote {len(text)} chars to {path}")
 
 
 if __name__ == "__main__":
